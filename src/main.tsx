@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Home, CalendarDays, BookOpen, ChartNoAxesColumnIncreasing, Menu, Plus, Heart, Clock3, Check, Circle, Sparkles, ChevronRight, CalendarPlus, Settings, Bell, Flower2, Moon, Play, Pause, RotateCcw, Trash2, X, ListTodo, ShieldCheck, Pencil, AlarmClock, BookMarked, Eye, EyeOff } from 'lucide-react';
 import './style.css';
+import './app-theme.css';
 import { generateStudySessions, recommendTopics } from './planner.js';
 import { supabase, supabaseConfigured } from './services/supabase';
 import { callPushSettings, decodeVapidKey, defaultPreferences, loadNotificationHistory, loadPreferences, savePreferences, type NotificationHistory, type ReminderPreferences } from './services/push';
