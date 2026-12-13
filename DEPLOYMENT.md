@@ -2,7 +2,7 @@
 
 ## Current project state
 
-The project has the Vite application, local planner storage, optional Supabase Auth/cloud sync, SQL migrations, Edge Functions, a service worker, and Vercel build settings. `.env.local` contains the provided project URL and a publishable key; both formats were checked without printing their values, and the file is Git-ignored. The Supabase CLI 3.6.0 is installed as a development dependency, but is not authenticated or linked. No live database changes, account invitations, Vercel deployment, or physical-device push delivery have been performed.
+The project has the Vite application, local planner storage, Supabase Auth/cloud sync, SQL migrations, Edge Functions, a service worker, and Vercel build settings. `.env.local` contains the provided project URL and publishable key; both formats were checked without printing their values, and the file is Git-ignored. The linked Supabase project is `anjpfxbioulrkybzvszi`. Migrations 001–004 are applied; the live schema has 21 RLS-enabled tables, 39 foreign keys, 41 indexes, and 79 policies. All three Edge Functions are deployed. VAPID and cron secrets are stored in Supabase, and the `hussi-web-push-dispatch` job is active every minute. Vercel deployment, account creation/invitation, and Android/iOS physical-device push delivery remain to be completed.
 
 ## 1. Create a Supabase project
 
@@ -21,7 +21,7 @@ In Supabase **Authentication → URL Configuration**, add the local app URL and 
 
 ## 2. Apply database migrations
 
-Authenticate the Supabase CLI, link the project, then run:
+For initial setup or a later schema change, authenticate the Supabase CLI, link the project, then run:
 
 ```sh
 npx supabase login
@@ -31,13 +31,13 @@ npx supabase db push
 
 The Supabase CLI login prompt is interactive. Run `npx supabase login` in a local terminal where you can complete the secure prompt, then run `npx supabase link --project-ref anjpfxbioulrkybzvszi` there and enter the database password only in the CLI prompt. Do not send either credential in chat or place them in `.env.local`.
 
-The three migrations create the planner schema, owner-only RLS, accepted/expiring read-only partner access, curated progress views, reminder preferences, private push subscription storage, and notification history. Confirm all three migrations appear in Supabase **Database → Migrations** and inspect policies under **Authentication → Policies**. Do not disable RLS.
+The migrations create the planner schema, explicit API role grants, owner-only RLS, accepted/expiring read-only partner access, curated progress views, reminder preferences, private push subscription storage, and notification history. Confirm migrations 001–004 appear in Supabase **Database → Migrations** and inspect policies under **Authentication → Policies**. Do not disable RLS.
 
 The Settings page provides invite, accept, summary-consent, progress-view, and revoke controls. Do not create a partner grant until Hussi explicitly approves Mustafa's email address and the invitee accepts it. The `partner_access.summary_notifications` consent and Hussi's `partner_summary_enabled` preference must both remain true before Mustafa receives a daily summary.
 
 ## 3. Configure Web Push and scheduled dispatch
 
-Web Push requires a secure origin (HTTPS in production), browser notification permission, a service worker, and VAPID credentials. Generate one VAPID pair for this deployment:
+Web Push requires a secure origin (HTTPS in production), browser notification permission, a service worker, and VAPID credentials. This deployment already has a VAPID keypair and random cron secret stored as Supabase Edge Function secrets, with the matching cron secret in Supabase Vault. Neither value is in the repository or `.env.local`. To rotate the VAPID keypair, generate a replacement:
 
 ```sh
 npx web-push generate-vapid-keys
@@ -53,13 +53,13 @@ supabase secrets set \
   APP_ORIGIN='https://YOUR_VERCEL_DOMAIN'
 ```
 
-Create a long random cron secret locally (for example with `openssl rand -hex 32`). Set it as a function secret and keep an encrypted copy for the database Vault step:
+If rotating the cron secret, set the same new random value as the Edge Function secret and update the Vault secret named `hussi_cron_secret`; `hussi_project_url` is also stored in Vault. Never place these secrets in the app or Vercel. The current VAPID subject uses the Supabase project HTTPS URL. After Vercel is deployed, set `APP_ORIGIN` to the exact deployed origin.
 
 ```sh
 supabase secrets set CRON_SECRET='YOUR_LONG_RANDOM_SECRET'
 ```
 
-Deploy the functions:
+Deploy or update the functions:
 
 ```sh
 supabase functions deploy push-settings
@@ -68,9 +68,9 @@ supabase functions deploy dispatch-notifications --no-verify-jwt
 
 Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` inside Edge Functions. The service-role key must stay server-side; it must never be copied into Vercel or a `VITE_` variable. Function configuration keeps JWT verification on for `push-settings`; the scheduled dispatcher checks the private `x-cron-secret` header itself.
 
-In Supabase SQL Editor, store `hussi_project_url` and `hussi_cron_secret` in **Vault → Secrets**. Then run [`supabase/schedules/web_push_cron.sql`](./supabase/schedules/web_push_cron.sql). It uses `pg_cron` and `pg_net` to invoke the dispatcher every minute; the dispatcher evaluates all schedule times in `Asia/Kolkata`, respects quiet hours and notification preferences, and uses a unique delivery key to prevent duplicates. Check **Integrations → Cron** and the Edge Function logs after setup. See [Supabase's Edge Function scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions) for the supported scheduling model.
+The schedule is installed in `pg_cron` and calls the dispatcher every minute through `pg_net`; the dispatcher evaluates schedule times in `Asia/Kolkata`, respects quiet hours and preferences, and uses a unique delivery key to prevent duplicates. Verify its state under **Integrations → Cron** and inspect the Edge Function logs. See [Supabase's Edge Function scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions) for the supported scheduling model.
 
-In the app, create Hussi's account, sign in, enable notifications, and use **Send test notification**. The browser will prompt for permission only after this user action. Subscription endpoints and keys are stored server-side and never exposed through a client SELECT policy. Expired provider endpoints are removed; attempts and error status are retained in notification history.
+In the app, create Hussi's account, sign in, enable notifications, and use **Send test notification**. The browser will prompt for permission only after this user action. Subscription endpoints and keys are stored server-side and never exposed through a client SELECT policy. Expired provider endpoints are removed; attempts and error status are retained in notification history. Mustafa's account email is still needed before Hussi can invite him; Hussi must also create her owner account first.
 
 ## 4. Notification behavior
 
