@@ -55,6 +55,32 @@ export const ncertChapterMap: Record<string, { chapter: string; topics: string[]
   ],
 };
 
+/** Official book/part groupings used to organize the existing study checklist. */
+export const ncertBookStructure: Record<string, { book: string; chapters: string[] }[]> = {
+  Accountancy: [
+    { book: 'Part I · Not-for-Profit Organisation and Partnership Accounts', chapters: ['Partnership: Basic Concepts', 'Reconstitution: Change in Profit Sharing Ratio', 'Reconstitution: Admission of a Partner', 'Reconstitution: Retirement and Death', 'Dissolution of a Partnership Firm'] },
+    { book: 'Part II · Company Accounts and Analysis of Financial Statements', chapters: ['Accounting for Share Capital', 'Issue and Redemption of Debentures', 'Financial Statements of a Company', 'Analysis of Financial Statements', 'Accounting Ratios'] },
+  ],
+  'Business Studies': [
+    { book: 'Part I · Principles and Functions of Management', chapters: ['Nature and Significance of Management', 'Principles of Management', 'Business Environment', 'Planning', 'Organising', 'Staffing', 'Directing', 'Controlling'] },
+    { book: 'Part II · Business Finance and Marketing', chapters: ['Financial Management', 'Financial Markets', 'Marketing Management', 'Consumer Protection'] },
+  ],
+  Economics: [
+    { book: 'Introductory Macroeconomics', chapters: ['National Income and Related Aggregates', 'Money and Banking', 'Determination of Income and Employment', 'Government Budget and the Economy', 'Balance of Payments'] },
+    { book: 'Indian Economic Development', chapters: ['Development Experience (1947–90) and Reforms since 1991', 'Current Challenges facing the Indian Economy', 'India and its Neighbours: Comparative Development'] },
+  ],
+  English: [
+    { book: 'Flamingo · English Core', chapters: ['Flamingo · Prose', 'Flamingo · Poetry'] },
+    { book: 'Vistas · Supplementary Reader', chapters: ['Vistas · Supplementary Reader'] },
+    { book: 'Reading and Writing Skills', chapters: ['Reading and Writing Skills'] },
+  ],
+  Hindi: [
+    { book: 'आरोह भाग 2 · हिंदी आधार', chapters: ['आरोह भाग 2 · काव्य खंड', 'आरोह भाग 2 · गद्य खंड'] },
+    { book: 'वितान भाग 2 · हिंदी पूरक', chapters: ['वितान भाग 2'] },
+    { book: 'अभिव्यक्ति और माध्यम', chapters: ['अभिव्यक्ति और माध्यम'] },
+  ],
+};
+
 export const ncertBookLinks: Record<string, string> = {
   Accountancy: 'https://ncert.nic.in/textbook.php?leac1=1-4',
   'Business Studies': 'https://ncert.nic.in/textbook.php?lebs1=1-7',
