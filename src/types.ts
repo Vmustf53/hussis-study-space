@@ -1,0 +1,3 @@
+export type Topic = { id: string; subject: string; chapter: string; title: string; status: 'Not started'|'In progress'|'Completed'|'Needs revision'; confidence: number; minutes: number; notes?: string };
+export type Session = { id: string; topicId: string; title: string; subject: string; start: string; end: string; status: 'Upcoming'|'In progress'|'Completed'|'Partially completed'|'Skipped'; actual: number; recommendationScore?: number };
+export type DayData = { tuition: boolean; tuitionStart: string; tuitionEnd: string; dinnerStart: string; dinnerEnd: string; availableStart: string; availableEnd: string; plan: Session[]; backlog: string[] };

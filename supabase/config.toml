@@ -1,0 +1,10 @@
+project_id = "hussis-study-space"
+
+[functions.push-settings]
+verify_jwt = true
+
+[functions.partner-access]
+verify_jwt = true
+
+[functions.dispatch-notifications]
+verify_jwt = false
