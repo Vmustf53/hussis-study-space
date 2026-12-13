@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateStudySessions, recommendTopics, scoreTopic } from '../src/planner.js';
+import { applyInitialProgress, dailyWelcomeKeys, kolkataDateKey } from '../src/onboarding.js';
 
 const day = (overrides = {}) => ({
   availableStart: '19:00', availableEnd: '23:45', tuition: false,
@@ -38,4 +39,24 @@ test('breaks and blocked intervals do not create overlapping sessions', () => {
   const plan = generateStudySessions(Array.from({ length: 5 }, (_, i) => topic(`T${i}`, ['Accountancy', 'Economics', 'English', 'Hindi', 'Business Studies'][i], 45)), day({ tuition: true, tuitionStart: '20:15', tuitionEnd: '20:45' }), ids);
   for (let i = 1; i < plan.length; i++) assert.ok(plan[i].start >= plan[i - 1].end);
   assert.ok(plan.every((s) => s.end <= '23:45'));
+});
+
+test('daily welcome date and storage keys use Asia/Kolkata and separate snoozes from completion', () => {
+  assert.equal(kolkataDateKey(new Date('2026-12-13T17:00:00.000Z')), '2026-12-13');
+  assert.equal(kolkataDateKey(new Date('2026-12-13T20:00:00.000Z')), '2026-12-14');
+  const keys = dailyWelcomeKeys('owner-1', '2026-12-14');
+  assert.notEqual(keys.completed, keys.snoozed);
+  assert.ok(keys.answers.includes('2026-12-14'));
+});
+
+test('onboarding only completes explicitly selected chapters and preserves partial progress', () => {
+  const topics = [
+    { id: 'a', subject: 'Accountancy', chapter: 'Chapter 1', status: 'Not started' },
+    { id: 'b', subject: 'Accountancy', chapter: 'Chapter 1', status: 'Not started' },
+    { id: 'c', subject: 'English', chapter: 'Chapter 2', status: 'Completed' },
+  ];
+  const partial = applyInitialProgress(topics, { coveredTopics: ['a'] });
+  assert.deepEqual(partial.map((topic) => topic.status), ['In progress', 'Not started', 'Completed']);
+  const wholeChapter = applyInitialProgress(topics, { completedChapters: ['Accountancy::Chapter 1'], revisionTopics: ['b'] });
+  assert.deepEqual(wholeChapter.map((topic) => topic.status), ['Completed', 'Needs revision', 'Completed']);
 });
