@@ -11,6 +11,13 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const uid = auth.user.id;
   const action = body.action;
+  const role = auth.user.app_metadata?.app_role;
+  if (['list', 'invite', 'revoke', 'summary-consent'].includes(action) && role !== 'owner') {
+    return json({ error: 'Only the assigned owner account can manage sharing.' }, 403);
+  }
+  if (action === 'accept' && role !== 'viewer') {
+    return json({ error: 'Only an assigned viewer account can accept a shared progress invitation.' }, 403);
+  }
 
   if (action === 'list') {
     const { data, error } = await admin.from('partner_access')
@@ -25,7 +32,7 @@ Deno.serve(async (req) => {
       .eq('viewer_id', uid).not('accepted_at', 'is', null).is('revoked_at', null)
       .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
     if (shareError) return json({ error: 'Could not load shared access.' }, 400);
-    if (!auth.user.email || !auth.user.email_confirmed_at) return json({ invitations: [], shares: shares || [] });
+    if (!auth.user.email) return json({ invitations: [], shares: shares || [] });
     const { data, error } = await admin.from('partner_access')
       .select('id,owner_id,invite_email,expires_at,created_at')
       .eq('invite_email', normalizeEmail(auth.user.email)).is('viewer_id', null)
@@ -51,21 +58,14 @@ Deno.serve(async (req) => {
     }).select('id,invite_email,expires_at').single();
     if (error || !grant) return json({ error: 'Could not create the invitation.' }, 400);
 
-    // Supabase Auth sends the sign-up invitation. The database grant remains pending
-    // until the invitee verifies this exact email and accepts it in the app.
-    const origin = Deno.env.get('APP_ORIGIN');
-    let emailSent = false;
-    if (origin) {
-      const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: origin });
-      emailSent = !inviteError;
-    }
-    return json({ invitation: grant, emailSent });
+    // Sharing uses the already-provisioned private account. No email provider is required.
+    return json({ invitation: grant });
   }
 
   if (action === 'accept') {
     const grantId = typeof body.grantId === 'string' ? body.grantId : '';
     const email = normalizeEmail(auth.user.email);
-    if (!auth.user.email_confirmed_at || !email) return json({ error: 'Verify the invited email address before accepting.' }, 403);
+    if (!email) return json({ error: 'Sign in with the invited account before accepting.' }, 403);
     const { data: grant, error: findError } = await admin.from('partner_access').select('id,owner_id')
       .eq('id', grantId).eq('invite_email', email).is('viewer_id', null).is('accepted_at', null)
       .is('revoked_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();

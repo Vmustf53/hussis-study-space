@@ -8,3 +8,4 @@ supabase/functions/.env
 supabase/.temp/
 .vercel/
 .vercel/output/
+.private-account-credentials.txt

@@ -17,7 +17,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 
 The URL must be HTTPS (localhost is allowed for local development). The key may be an `sb_publishable_...` key or the legacy JWT-style anon key. Vite exposes `VITE_` values to users of the built app; they are public client credentials, protected by Supabase Auth and RLS. `.env.local` and other `.env.*` files are ignored by Git; `.env.example` contains no credentials.
 
-In Supabase **Authentication → URL Configuration**, add the local app URL and final Vercel URL to allowed redirect URLs. For password sign-in, configure the desired email confirmation policy and SMTP/provider from the Supabase dashboard. The app cannot create Hussi or Mustafa accounts until the project exists and their accounts are registered.
+Supabase Auth is private to two server-provisioned accounts. Keep **Allow new users to sign up** disabled and turn **Confirm email** off for the Email provider. The app uses email/password sign-in and logout; it does not use email verification, email recovery, or SMTP. See [AUTH_SETUP.md](AUTH_SETUP.md) for secure account provisioning.
 
 ## 2. Apply database migrations
 
@@ -31,9 +31,9 @@ npx supabase db push
 
 The Supabase CLI login prompt is interactive. Run `npx supabase login` in a local terminal where you can complete the secure prompt, then run `npx supabase link --project-ref anjpfxbioulrkybzvszi` there and enter the database password only in the CLI prompt. Do not send either credential in chat or place them in `.env.local`.
 
-The migrations create the planner schema, explicit API role grants, owner-only RLS, accepted/expiring read-only partner access, curated progress views, reminder preferences, private push subscription storage, and notification history. Confirm migrations 001–004 appear in Supabase **Database → Migrations** and inspect policies under **Authentication → Policies**. Do not disable RLS.
+The migrations create the planner schema, explicit API role grants, owner-only RLS, accepted/expiring read-only partner access, curated progress views, reminder preferences, private push subscription storage, and notification history. Confirm migrations 001–005 appear in Supabase **Database → Migrations** and inspect policies under **Authentication → Policies**. Do not disable RLS.
 
-The Settings page provides invite, accept, summary-consent, progress-view, and revoke controls. Do not create a partner grant until Hussi explicitly approves Mustafa's email address and the invitee accepts it. The `partner_access.summary_notifications` consent and Hussi's `partner_summary_enabled` preference must both remain true before Mustafa receives a daily summary.
+The Settings page provides invite, accept, summary-consent, progress-view, and revoke controls. Hussi explicitly creates a partner grant, then Mustafa must accept it while signed in to the matching private account. Until acceptance, the curated views reveal no owner data. The `partner_access.summary_notifications` consent and Hussi's `partner_summary_enabled` preference must both remain true before Mustafa receives a daily summary.
 
 ## 3. Configure Web Push and scheduled dispatch
 
@@ -70,7 +70,7 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 
 The schedule is installed in `pg_cron` and calls the dispatcher every minute through `pg_net`; the dispatcher evaluates schedule times in `Asia/Kolkata`, respects quiet hours and preferences, and uses a unique delivery key to prevent duplicates. Verify its state under **Integrations → Cron** and inspect the Edge Function logs. See [Supabase's Edge Function scheduling guide](https://supabase.com/docs/guides/functions/schedule-functions) for the supported scheduling model.
 
-In the app, create Hussi's account, sign in, enable notifications, and use **Send test notification**. The browser will prompt for permission only after this user action. Subscription endpoints and keys are stored server-side and never exposed through a client SELECT policy. Expired provider endpoints are removed; attempts and error status are retained in notification history. Mustafa's account email is still needed before Hussi can invite him; Hussi must also create her owner account first.
+After securely provisioning the two accounts, sign in, enable notifications, and use **Send test notification**. The browser will prompt for permission only after this user action. Subscription endpoints and keys are stored server-side and never exposed through a client SELECT policy. Expired provider endpoints are removed; attempts and error status are retained in notification history.
 
 ## 4. Notification behavior
 

@@ -12,8 +12,13 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const action = body.action;
   const uid = auth.user.id;
+  const accountRole = auth.user.app_metadata?.app_role;
+  if (['preferences', 'history'].includes(action) && accountRole !== 'owner') {
+    return json({ error: 'Only the owner account can manage private reminders and notification history.' }, 403);
+  }
 
   if (action === 'preferences') {
+    if (accountRole !== 'owner') return json({ error: 'Only the assigned owner account can manage reminders.' }, 403);
     const { data: viewerGrant } = await admin.from('partner_access').select('id').eq('viewer_id', uid)
       .not('accepted_at', 'is', null).is('revoked_at', null)
       .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).limit(1).maybeSingle();
@@ -34,7 +39,7 @@ Deno.serve(async (req) => {
 
   if (action === 'subscribe' || action === 'unsubscribe' || action === 'test') {
     const ownerId = body.ownerId || uid;
-    let isOwner = ownerId === uid;
+    let isOwner = accountRole === 'owner' && ownerId === uid;
     const { data: viewerGrant } = await admin.from('partner_access').select('id').eq('viewer_id', uid)
       .not('accepted_at', 'is', null).is('revoked_at', null)
       .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`).limit(1).maybeSingle();

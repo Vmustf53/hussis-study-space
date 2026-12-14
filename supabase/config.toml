@@ -6,5 +6,11 @@ verify_jwt = true
 [functions.partner-access]
 verify_jwt = true
 
+[functions.provision-accounts]
+verify_jwt = false
+
+[functions.complete-password-setup]
+verify_jwt = true
+
 [functions.dispatch-notifications]
 verify_jwt = false
